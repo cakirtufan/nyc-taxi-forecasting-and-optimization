@@ -1,5 +1,66 @@
 # Project Diary
 
+## 2026-11-29 - May SARIMA validation and controlled order experiments
+
+### Split and evaluation
+
+- Loaded 2024 monthly daily-count DataFrames. January-April is the training
+  period, May 1-31 is validation, and June 1-30 is reserved for a later test.
+  The remaining months are available but are not part of this split.
+- The learner generalized the date-alignment check to accept start and
+  exclusive end dates (`2024-05-01` and `2024-06-01` for May). It validates
+  the original dated forecast before merging with May actual counts. All
+  reported SARIMA metrics use one forecast issued from the end of April for
+  the full 31-day May horizon.
+- The baseline comparison initially raised `ValueError: Data contains NaN
+  values` when given January-April history only. Its walk-forward evaluator
+  expected later May outcomes in the observation input for rolling updates.
+  An assistant-written change now adds only May outcomes earlier than each
+  forecast origin, while keeping the initial training history separate. This
+  works whether the caller supplies training-only history or a combined
+  observation table, without duplicating validation rows. The learner asked
+  that this change remain for review and that future learning code be theirs.
+- A synthetic test checks the first rolling prediction against initial
+  history, the prediction seven days later against an observed validation
+  day, and equivalence of training-only versus combined observation input.
+  The 21-case suite passed locally. The real May script also completed
+  without the NaN error; statsmodels inferred daily frequency and warned
+  about the missing explicit frequency metadata.
+
+### May validation results
+
+The learner varied one parameter at a time and reported the following
+MAE and signed bias (prediction minus actual), in pickups per day. Settings
+were fitted on January-April; no June test metrics have been computed.
+
+| `order=(p,d,q)` | `seasonal_order=(P,D,Q,s)` | May MAE | May bias | Experiment |
+| --- | --- | ---: | ---: | --- |
+| `(0,0,0)` | `(1,1,0,7)` | 14,666.11 | -9,760.39 | Vary `p` |
+| `(1,0,0)` | `(1,1,0,7)` | 14,409.27 | -9,471.76 | Initial model / vary `p` |
+| `(2,0,0)` | `(1,1,0,7)` | 14,112.43 | -9,017.36 | Vary `p`; `q=0`; `d=0` |
+| `(2,0,1)` | `(1,1,0,7)` | 14,450.95 | -9,680.50 | Vary `q` |
+| `(2,0,2)` | `(1,1,0,7)` | 14,397.41 | -9,666.36 | Vary `q` |
+| `(2,1,0)` | `(1,0,0,7)` | 12,467.37 | -3,430.47 | Vary `D` |
+| `(2,1,0)` | `(1,1,0,7)` | 11,870.56 | +2,974.29 | Vary `d`; `D=1` |
+| Fixed 28-day weekday mean | One May forecast | 10,459.67 | -1,734.52 | Comparable baseline |
+
+Within this limited sequence, increasing `p` from 0 to 2 lowered MAE;
+adding `q=1` or `q=2` at `p=2,d=0` did not. Changing `d` from 0 to 1
+at `p=2,q=0,P=1,D=1,Q=0,s=7` reduced MAE from 14,112.43 to 11,870.56
+and flipped bias from negative to positive. With `d=1`, `D=1` improved
+MAE over `D=0` by about 597. The best tried SARIMA still trails the fixed
+28-day baseline by about 1,411 MAE. These are conditional comparisons on
+one validation month, not proof that a parameter is generally better.
+
+### Next session
+
+Continue varying seasonal `P` while holding `(p,d,q)=(2,1,0)` and
+`(D,Q,s)=(1,0,7)` fixed; `P=1` is already measured. Then examine `Q`
+and `s` without using June outcomes. A possible bounded search space
+(`p,q,P,Q` in 0-2; `d,D` in 0-1; `s` in 7 or 14) has 648 nominal settings,
+but no exhaustive or Bayesian search has been run. Select a configuration
+from validation, refit on January-May, and use June once for final testing.
+
 ## 2026-11-29 - Nonseasonal and seasonal AR operator practice
 
 - Worked from `order` and `seasonal_order` to their lag polynomials, then

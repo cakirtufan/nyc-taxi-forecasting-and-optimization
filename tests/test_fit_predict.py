@@ -91,6 +91,42 @@ def test_compare_forecasting_baseline_has_20_configurations():
     assert len(df) == 20
     assert df["strategy"].value_counts().to_dict() == {"rolling": 12, "fixed": 4, "expanding": 4}
 
+
+def test_walk_forward_uses_only_validation_counts_before_each_origin():
+    history, target, _ = make_comparison_data()
+    target = target.copy()
+    target["pickup_count"] += 100
+
+    forecaster = WeekdayMeanForecaster(
+        observation_df=history, validation_df=target, window=None, horizon=None
+    )
+    predictions, _, _ = forecaster.walk_forward_evaluation(
+        observation_df=history,
+        target_df=target,
+        window=7,
+        horizon=1,
+        update_every=1,
+        model="windowed",
+    )
+
+    assert predictions.iloc[0]["prediction"] == 10
+    assert predictions.iloc[7]["prediction"] == 110
+
+    full_observation = pd.concat([history, target], ignore_index=True)
+    full_predictions, _, _ = forecaster.walk_forward_evaluation(
+        observation_df=full_observation,
+        target_df=target,
+        window=7,
+        horizon=1,
+        update_every=1,
+        model="windowed",
+    )
+    pd.testing.assert_frame_equal(predictions, full_predictions)
+
+    comparison = forecaster.compare_forecasting_baseline()
+    assert len(comparison) == 20
+    assert comparison[["mae", "bias"]].notna().all().all()
+
 def test_additional_update_schedules_has_184_configurations():
 
 

@@ -17,13 +17,16 @@ window selection and April for development. The baseline grid compares 20
 fixed, rolling, and expanding schedules; a second grid adds 184 schedules
 whose update interval is shorter than their forecast horizon. The walk-forward
 evaluator selects the latest issued forecast for each target day before
-computing MAE and bias. Fleet optimization is not yet implemented.
+computing MAE and bias. A first SARIMA model and controlled May 2024
+validation experiments are now running. Fleet optimization is not yet
+implemented.
 
 ### Next step
 
-Introduce SARIMA foundations, then compare a first model with a weekday-mean
-baseline on matching target dates and forecast/update schedules. Reserve a
-later unseen period for final evaluation; April has become development data.
+Continue controlled SARIMA order experiments on May 2024, then select a
+configuration without using June results. Refit on January-May and evaluate
+the chosen model once on June 2024. Compare it with a fixed-origin weekday
+baseline on the same dates and month-long horizon. April is development data.
 
 ### Forecasting snapshot
 
@@ -47,6 +50,19 @@ using its latest issued forecast. The evaluator currently returns that selected
 daily table; it does not return the superseded long-horizon predictions.
 The [Project Diary](PROJECT_DIARY.md) records the full 20-run baseline table,
 a summary of the 184 additional schedules, and interpretation.
+
+### May 2024 SARIMA validation
+
+For the current split, January-April is training data, May is validation,
+and June is reserved for the final test. Each SARIMA candidate is fitted on
+January-April and issues one forecast for all 31 May days. The comparable
+fixed 28-day weekday-mean baseline has May MAE 10,459.67 and bias -1,734.52.
+The first SARIMA configuration `(1,0,0) x (1,1,0,7)` has MAE 14,409.27
+and bias -9,471.76. Controlled changes to `p`, `q`, `d`, and `D` brought
+the best observed SARIMA result to `(2,1,0) x (1,1,0,7)`: MAE 11,870.56,
+bias +2,974.29. This is the best among the tried settings, not an optimized
+or final model; it still trails the fixed baseline. The diary records every
+tested setting. June has not been used for selection or scored.
 
 ## Objectives
 
@@ -265,7 +281,7 @@ simulation assumptions.
 - `data_loader.py` - validated monthly taxi/weather loading.
 - `mean_forecaster.py` - weekday-mean baselines, fit/predict, walk-forward
   evaluation, MAE/bias, and comparison grids.
-- `inspect_data.py` - April experiment runner and learning exercises.
+- `inspect_data.py` - exploratory April and May experiment runner and learning exercises.
 - `taxi_checks.py` - trip-quality checks, month boundaries, and daily aggregation.
 - `weather_checks.py` - CSV inspection, weather checks, and monthly extraction.
 - `tests/test_metrics.py` - synthetic unit tests for MAE and forecast bias.
@@ -296,8 +312,10 @@ and matplotlib.
 `calculate_mae_and_bias` rejects missing values, empty inputs, unequal lengths,
 and non-finite values. Its current implementation expects pandas Series with
 matching indexes. Missing-value rejection does not yet have a dedicated test,
-and index alignment is not explicitly validated. The suite currently tests
-metrics, not the forecasting functions, date boundaries, or the monthly loader.
+and index alignment is not explicitly validated. The current 21-case suite
+also covers selected baseline fit/predict behavior, comparison counts, SARIMA
+history validation, and a direct walk-forward history-availability case. It
+does not cover SARIMA forecast behavior or the monthly loader.
 
 ## Code review approach
 
@@ -326,8 +344,9 @@ Build the workflow step by step, explain assumptions, prevent data leakage,
 and defend technical choices with evidence.
 The learner writes and runs the code; the assistant explains the purpose,
 offers hints, and reviews attempts. Work one step at a time without providing
-unsolicited implementations. Sessions are primarily in English, with Turkish
-clarifications when useful.
+unsolicited implementations. One assistant-written walk-forward fix and test
+were an exception and remain for learner review. Continue in Turkish as
+requested; switch languages when the learner asks.
 
 Establish small forecasting baselines first, then measure how specific data
 cleaning choices change their errors. Raw-trip quality flags remain visible;

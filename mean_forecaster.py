@@ -110,8 +110,9 @@ class WeekdayMeanForecaster:
         Evaluate rolling or expanding weekday-mean forecasts.
 
         If update_every is None, horizon also sets the update interval.
-        Assumes one row per consecutive validation day and historical counts available at
-        each forecast origin. Includes partial final blocks and computes
+        Assumes one row per consecutive validation day. At each forecast origin,
+        uses initial history plus validation counts observed before that origin.
+        Includes partial final blocks and computes
         metrics over the latest forecast for each target date.
         """
 
@@ -144,7 +145,10 @@ class WeekdayMeanForecaster:
 
 
         validation_df = target_df.copy().sort_values("pickup_date")
-        observation_df = observation_df.copy()
+        first_validation_date = validation_df["pickup_date"].min()
+        initial_history_df = observation_df[
+            observation_df["pickup_date"] < first_validation_date
+        ].copy()
 
         forecast_blocks = []
 
@@ -163,9 +167,12 @@ class WeekdayMeanForecaster:
             forecast_block_df["pickup_count"] = block_target_df["pickup_count"]
             
 
-            available_history_df = observation_df[
-                observation_df["pickup_date"] < forecast_origin
+            observed_validation_df = validation_df[
+                validation_df["pickup_date"] < forecast_origin
             ]
+            available_history_df = pd.concat(
+                [initial_history_df, observed_validation_df], ignore_index=True
+            )
 
             if model == "windowed":
 
