@@ -150,6 +150,53 @@ seasonality. A weekday-average model still learns just seven fixed values.
 Shorter windows can respond to changing levels, but fewer observations make
 the estimates more sensitive to unusual days.
 
+### SARIMA order and seasonal order: mathematical reference
+
+For `order=(p,d,q)` and `seasonal_order=(P,D,Q,s)`, a common operator
+formulation is
+
+$$
+\phi(B)\Phi(B^s)(1-B)^d(1-B^s)^D y_t
+=c+\theta(B)\Theta(B^s)\varepsilon_t.
+$$
+
+Here $By_t=y_{t-1}$ and $B^sy_t=y_{t-s}$. The nonseasonal AR and MA
+polynomials use lags 1 through $p$ and $q$; their seasonal counterparts
+use multiples of the period $s$:
+
+$$
+\begin{aligned}
+\phi(B)&=1-\phi_1B-\cdots-\phi_pB^p, &
+\Phi(B^s)&=1-\Phi_1B^s-\cdots-\Phi_PB^{Ps},\\
+\theta(B)&=1+\theta_1B+\cdots+\theta_qB^q, &
+\Theta(B^s)&=1+\Theta_1B^s+\cdots+\Theta_QB^{Qs}.
+\end{aligned}
+$$
+
+The difference operators $(1-B)^d$ and $(1-B^s)^D$ act on the
+observations before the AR and MA relationships are considered. The sign
+convention for MA coefficients may differ across presentations. The constant
+$c$ is present only when the fitted model's configuration includes one.
+
+In our hand exercise, `order=(2,0,0)` and
+`seasonal_order=(2,0,0,7)` have no differencing or MA terms. With
+$\phi_1=0.3$, $\phi_2=0.2$, $\Phi_1=0.4$, and $\Phi_2=0.1$,
+the two AR operators multiply as follows:
+
+$$
+\begin{aligned}
+&(1-0.3B-0.2B^2)(1-0.4B^7-0.1B^{14})y_t\\
+&=(1-0.3B-0.2B^2-0.4B^7+0.12B^8+0.08B^9
+-0.1B^{14}+0.03B^{15}+0.02B^{16})y_t.
+\end{aligned}
+$$
+
+Multiplying lag operators adds their powers: $B^2B^7=B^9$.
+The cross products therefore bring in lags 8, 9, 15, and 16 as well as
+the original lags 1, 2, 7, and 14. To solve for $y_t$, move the other
+terms to the right, reversing their signs. These coefficients and the
+exercise constant were supplied for practice, not estimated from taxi data.
+
 ### Validation and comparison
 
 Our first experiment uses January-February to predict all March days from

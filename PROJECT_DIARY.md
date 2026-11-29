@@ -1,5 +1,25 @@
 # Project Diary
 
+## 2026-11-29 - Nonseasonal and seasonal AR operator practice
+
+- Worked from `order` and `seasonal_order` to their lag polynomials, then
+  multiplied the nonseasonal and seasonal AR operators. With no differencing
+  or MA terms, the learner correctly expanded a `(1,0,0) x (1,0,0,7)`
+  exercise and obtained $y_{30}=64.75$ from the supplied coefficients,
+  observations, constant, and innovation.
+- Increased the difficulty to `(2,0,0) x (2,0,0,7)`. The learner identified
+  every required historical lag: 1, 2, 7, 8, 9, 14, 15, and 16. An initial
+  transcription of $\phi_1$ as 0.7 instead of 0.3 carried into three
+  coefficients; those coefficients were corrected together. The numerical
+  forecast for this second exercise was not completed.
+- Learning checkpoint: the basic AR polynomial keeps its form; the seasonal
+  polynomial uses multiples of the period. Multiplication combines them,
+  adding lag powers and multiplying coefficients in the cross terms.
+  Rearranging the equation to isolate $y_t$ reverses the signs of terms
+  moved to the other side. The general SARIMA formulation and this product
+  are recorded in the README; differencing and MA interactions remain for
+  separate practice.
+
 ## 2026-11-27 - SARIMA forecaster and ARIMA order walkthrough
 
 ### Code and validation
